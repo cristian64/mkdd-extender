@@ -3024,15 +3024,17 @@ def meld_courses(
 
                 raise_if_canceled()
 
-                label_filepath = find_and_conform_or_generate_image_path(
-                    language,
-                    'track_name.bti',
-                    *course_label_image_size,
-                    'IA4',
-                    (0, 0, 0, 0),
-                )
-                page_label_filepath = os.path.join(lanplay_dirpath, page_label_filename)
-                copy_or_link_bti_image(label_filepath, page_label_filepath)
+                if not args.lan_choose_character_and_kart:
+                    # the course name graphics are no longer used on LANSelectMode for lanchoosecharkart v1.2+
+                    label_filepath = find_and_conform_or_generate_image_path(
+                        language,
+                        'track_name.bti',
+                        *course_label_image_size,
+                        'IA4',
+                        (0, 0, 0, 0),
+                    )
+                    page_label_filepath = os.path.join(lanplay_dirpath, page_label_filename)
+                    copy_or_link_bti_image(label_filepath, page_label_filepath)
 
             raise_if_canceled()
 
