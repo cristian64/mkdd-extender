@@ -37,7 +37,6 @@
 #define LAN_STRUCT_OFFSET4 __LAN_STRUCT_OFFSET4__
 #define LAN_STRUCT_OFFSET5 __LAN_STRUCT_OFFSET5__
 #define PAGE_COUNT __PAGE_COUNT__
-#define REDRAW_COURSESELECT_SCREEN_ADDRESS __REDRAW_COURSESELECT_SCREEN_ADDRESS__
 #define USE_ALT_BUTTONS __USE_ALT_BUTTONS__
 #define COURSE_AND_AUTHOR_NAMES __COURSE_AND_AUTHOR_NAMES__
 #define IDLE_AUTOPILOT __IDLE_AUTOPILOT__
@@ -128,17 +127,15 @@ void refresh_lanselectmode()
 
 #if BATTLE_STAGES
 
-static int* g_scenemapselect = (int*)0xFFFFFFFF;
-
-void refresh_mapselectmode()
+void refresh_mapselectmode(int* this)
 {
-    SceneMapSelect__reset(g_scenemapselect);
+    SceneMapSelect__reset(this);
 
     // Fast-forward the animation, whose duration is 16 frames.
     for (int i = 0; i < 16; ++i)
     {
-        g_scenemapselect[150] = i;
-        SceneMapSelect__map_init(g_scenemapselect);
+        this[150] = i;
+        SceneMapSelect__map_init(this);
     }
 }
 
@@ -172,10 +169,9 @@ struct NetGameMgr
 
 static char g_spam_flag = 0;
 
-void process_course_page_change(const int mode)
+void process_course_page_change(int* scene, const int mode)
 {
     char next_spam_flag;
-    float next_redraw_courseselect_screen;
 
 #if USE_ALT_BUTTONS
     char buttons = *(const char*)(BUTTONS_STATE_ADDRESS);
@@ -218,14 +214,18 @@ void process_course_page_change(const int mode)
 
             change_course_page(buttons & BUTTON_DOWN ? 1 : -1);
 
-            if (mode == LAN_MODE)
+            if (mode == RACE_MODE)
+            {
+                SceneCourseSelect__setTexture(scene);
+            }
+            else if (mode == LAN_MODE)
             {
                 refresh_lanselectmode();
             }
 #if BATTLE_STAGES
             else if (mode == BATTLE_MODE)
             {
-                refresh_mapselectmode();
+                refresh_mapselectmode(scene);
             }
 #endif
 
@@ -235,27 +235,19 @@ void process_course_page_change(const int mode)
         {
             next_spam_flag = spam_flag - 1;
         }
-
-        next_redraw_courseselect_screen = 10.0f;
     }
     else
     {
         next_spam_flag = 0;
-        next_redraw_courseselect_screen = 13.0f;
     }
 
     g_spam_flag = next_spam_flag;
-
-    if (mode == RACE_MODE)
-    {
-        *(float*)REDRAW_COURSESELECT_SCREEN_ADDRESS = next_redraw_courseselect_screen;
-    }
 }
 
-void scenecourseselect_calcanm_ex()
+void scenecourseselect_calcanm_ex(int* this)
 {
-    SceneCourseSelect__calcAnm();
-    process_course_page_change(RACE_MODE);
+    SceneCourseSelect__calcAnm(this);
+    process_course_page_change(this, RACE_MODE);
 }
 
 struct SceneCourseSelect
@@ -295,7 +287,7 @@ void scenemapselect_rndroulette_ex(struct SceneMapSelect* this)
         g_seed = (g_seed * 2654435761) >> 32;
         const int delta = (int)g_seed % (PAGE_COUNT - 1) + 1;
         change_course_page(delta);
-        refresh_mapselectmode();
+        refresh_mapselectmode((int*)this);
     }
 
     SceneMapSelect__rndRoulette(this);
@@ -513,20 +505,17 @@ void kartgame_dochapterone_ex()
 #endif  // COURSE_AND_AUTHOR_NAMES
 
 #if BATTLE_STAGES
-void scenemapselect_calcanm_ex()
+void scenemapselect_calcanm_ex(int* this)
 {
-    register int* const this asm("r3");
-    g_scenemapselect = this;
-
-    SceneMapSelect__calcAnm();
-    process_course_page_change(BATTLE_MODE);
+    SceneMapSelect__calcAnm(this);
+    process_course_page_change(this, BATTLE_MODE);
 }
 #endif
 
-void lanselectmode_calcanm_ex()
+void lanselectmode_calcanm_ex(int* this)
 {
-    LANSelectMode__calcAnm();
-    process_course_page_change(LAN_MODE);
+    LANSelectMode__calcAnm(this);
+    process_course_page_change(this, LAN_MODE);
 }
 
 #if RESET_COURSE_PAGE_ON_TITLE_SCREEN >= 0
