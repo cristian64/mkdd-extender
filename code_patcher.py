@@ -83,45 +83,6 @@ To find these addresses in all regions, a LAN session is started; then the Dolph
 is used to find the very first address that reacts to button presses (`A` is `1`, `B` is `2`, etc.).
 """
 
-REDRAW_COURSESELECT_SCREEN_ADDRESSES = {
-    'GM4E01': 0x803CE5B4,
-    'GM4P01': 0x803D83D4,
-    'GM4J01': 0x803E8BD4,
-    'GM4E01dbg': 0x80419954,
-}
-"""
-This is the address of a "variable" (likely a constant in static memory) that usually holds the
-value `13.0f`.
-
-It is used in `SceneCourseSelect::calcAnm()` to determine when `SceneCourseSelect::setTexture()`
-needs to be invoked. This "variable" is then compared with another operand (given as a parameter),
-which does change its value as the user navigates the courses in the course selection screen. Its
-idle value is `10.0f`, and that's the value that the "variable" will be temporarily changed to to
-force a redraw.
-
-In NTSC, `calcAnm()` is located at `0x8016b6e0`, and invokes `setTexture` (located at `0x8016bd68`)
-from `0x8016b70c`, after a single `if` condition described in the previous paragraph. This `if`
-condition can be seen really well in Ghidra's decompilation of the ELF file.
-
-To find these addresses in the other two regions, a memory breakpoint is set in a string of one of
-the filepaths to any of the course labels (e.g. `CoName_BABY_PARK.bti`). While in the course
-selection screen, scroll down to another course to hit the breakpoint, and Dolphin will take you to
-the `setTexture()` function. Check the callstack until the following instructions are recognized in
-it:
-
-8016b6f8 7c 7f 1b 78     or         r31,r3,r3
-8016b6fc c0 22 a0 14     lfs        f1,-0x5fec(r2)   # Or rtoc in Dolphin.
-8016b700 c0 03 00 14     lfs        f0,0x14(r3)
-8016b704 fc 01 00 00     fcmpu      cr0,f1,f0
-8016b708 40 82 00 08     bne        LAB_8016b710
-8016b70c 48 00 06 5d     bl         FUN_8016bd68
-
-It is known that `calcAnm()` is the caller. Add then a breakpoint before the call to
-`setTexture()` (e.g. in the `fcmpu` instruction), and change courses again to hit it. The value of
-the `r2` register (+ the offset seen in the assembly), should tell which is the address of the
-"variable" that we are after.
-"""
-
 LAN_MENU_TITLE_INDEX_INSTRUCTION_ADDRESSES = {
     'GM4E01': 0x801E457C,
     'GM4P01': 0x801E4554,
@@ -1556,6 +1517,7 @@ SYMBOLS_MAP = {
         RaceMgr__drawRace = 0x8018922C;
         SceneCourseSelect__calcAnm = 0x8016B6E0;
         SceneCourseSelect__rndRoulette = 0x8016C678;
+        SceneCourseSelect__setTexture = 0x8016BD68;
         SceneMapSelect__calcAnm = 0x80174AD0;
         SceneMapSelect__map_init = 0x801741FC;
         SceneMapSelect__reset = 0x8017398C;
@@ -1594,6 +1556,7 @@ SYMBOLS_MAP = {
         RaceMgr__drawRace = 0x801880D0;
         SceneCourseSelect__calcAnm = 0x8016A584;
         SceneCourseSelect__rndRoulette = 0x8016B51C;
+        SceneCourseSelect__setTexture = 0x8016AC0C;
         SceneMapSelect__calcAnm = 0x80173974;
         SceneMapSelect__map_init = 0x801730A0;
         SceneMapSelect__reset = 0x80172830;
@@ -1632,6 +1595,7 @@ SYMBOLS_MAP = {
         RaceMgr__drawRace = 0x8018922C;
         SceneCourseSelect__calcAnm = 0x8016B6E0;
         SceneCourseSelect__rndRoulette = 0x8016C678;
+        SceneCourseSelect__setTexture = 0x8016BD68;
         SceneMapSelect__calcAnm = 0x80174AD0;
         SceneMapSelect__map_init = 0x801741FC;
         SceneMapSelect__reset = 0x8017398C;
@@ -1670,6 +1634,7 @@ SYMBOLS_MAP = {
         RaceMgr__drawRace = 0x801ADD84;
         SceneCourseSelect__calcAnm = 0x80189448;
         SceneCourseSelect__rndRoulette = 0x8018A71C;
+        SceneCourseSelect__setTexture = 0x80189BF4;
         SceneMapSelect__calcAnm = 0x801943D0;
         SceneMapSelect__map_init = 0x80193824;
         SceneMapSelect__reset = 0x80192D44;
@@ -2031,10 +1996,6 @@ def patch_dol_file(
             ('__LAN_STRUCT_OFFSET4__', f'0x{LAN_STRUCT_ADDRESSES_AND_OFFSETS[game_id][4]:04X}'),
             ('__LAN_STRUCT_OFFSET5__', f'0x{LAN_STRUCT_ADDRESSES_AND_OFFSETS[game_id][5]:04X}'),
             ('__PAGE_COUNT__', f'{page_count}'),
-            (
-                '__REDRAW_COURSESELECT_SCREEN_ADDRESS__',
-                f'0x{REDRAW_COURSESELECT_SCREEN_ADDRESSES[game_id]:08X}',
-            ),
             ('__USE_ALT_BUTTONS__', str(int(use_alternative_buttons))),
             (
                 '__RESET_COURSE_PAGE_ON_LAN_INITIALIZATION__',
