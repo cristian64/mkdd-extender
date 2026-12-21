@@ -4345,6 +4345,7 @@ class MKDDExtenderWindow(QtWidgets.QMainWindow):
                 paths.append(path)
 
             LETTER_RANGE = f'A-{chr(ord("A") + mkdd_extender.MAX_EXTRA_PAGES - 1)}'
+            PREFIX_PATTERN = re.compile(rf'[{LETTER_RANGE}](?:0[1-9]|1[0-9]|2[0-2])')
 
             for i, src_path in enumerate(paths):
                 name = os.path.basename(src_path)
@@ -4352,7 +4353,7 @@ class MKDDExtenderWindow(QtWidgets.QMainWindow):
                 # If the name had a recognizable prefix (probably as part of a previous run), get
                 # rid of it.
                 parts = name.split('_', maxsplit=1)
-                if len(parts) > 1 and re.match(rf'[{LETTER_RANGE}][0-1][0-9].?', parts[0]):
+                if len(parts) > 1 and PREFIX_PATTERN.fullmatch(parts[0]):
                     filtered_name = parts[1]
                 else:
                     filtered_name = name
