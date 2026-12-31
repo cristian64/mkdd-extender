@@ -2141,10 +2141,11 @@ def patch_dol_file(
                     if args.also_randomize_course_page:
                         for address in SCENECOURSESELECT__RNDROULETTE_CALL_ADDRESSES[game_id]:
                             project.branchlink(address, 'scenecourseselect_rndroulette_ex')
-                        project.branchlink(
-                            SCENEMAPSELECT__RNDROULETTE_CALL_ADDRESS[game_id],
-                            'scenemapselect_rndroulette_ex',
-                        )
+                        if battle_stages_enabled:
+                            project.branchlink(
+                                SCENEMAPSELECT__RNDROULETTE_CALL_ADDRESS[game_id],
+                                'scenemapselect_rndroulette_ex',
+                            )
                         project.branchlink(
                             LANPLAYINFO_GETCRSID_CALL_ADDRESS[game_id],
                             'lanplayinfo_getcrsid_ex',
